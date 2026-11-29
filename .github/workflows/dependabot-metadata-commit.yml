@@ -1,0 +1,103 @@
+name: Dependabot metadata commit
+
+# Commits the verification entries dependabot-metadata.yml wrote to the
+# combined Dependabot pull request's branch, deps/dependabot-combined.
+#
+# A workflow_run workflow always runs as committed on the default branch, so
+# the job that holds the push token comes from reviewed code, never from the
+# pull request. It runs nothing from the pull request either: it copies two
+# files out of the artifact, as data, and commits them. The push starts the
+# pull request's CI again, which then verifies with them.
+
+on:
+  workflow_run:
+    workflows: [Dependabot metadata]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  commit:
+    if: >-
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.head_branch == 'deps/dependabot-combined' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      # To download the other run's artifact.
+      actions: read
+    env:
+      BRANCH: deps/dependabot-combined
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Check the token is set
+        env:
+          TOKEN: ${{ secrets.COMBINE_DEPENDABOT_TOKEN }}
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error::Set the COMBINE_DEPENDABOT_TOKEN secret (see the top of combine-dependabot.yml)."
+            exit 1
+          fi
+
+      - name: Download the entries
+        id: download
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The run skips the metadata commit itself, leaving no artifact.
+          if ! gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN_ID/artifacts" \
+              --jq '.artifacts[].name' | grep -qx dependabot-metadata; then
+            echo "No entries in that run (it was the metadata commit); nothing to do."
+            exit 0
+          fi
+          gh run download "$RUN_ID" --repo "$GITHUB_REPOSITORY" \
+            --name dependabot-metadata --dir "$RUNNER_TEMP/in"
+          for f in verification-metadata.xml verification-keyring.keys head-sha; do
+            if [ ! -f "$RUNNER_TEMP/in/$f" ] || [ -L "$RUNNER_TEMP/in/$f" ]; then
+              echo "::error::The artifact has no regular file $f."
+              exit 1
+            fi
+          done
+          if [ "$(cat "$RUNNER_TEMP/in/head-sha")" != "$HEAD_SHA" ]; then
+            echo "::error::The artifact is for another commit."
+            exit 1
+          fi
+          # The branch may have been rebuilt since; then a newer run has it.
+          current=$(gh api "repos/$GITHUB_REPOSITORY/branches/$BRANCH" --jq .commit.sha)
+          if [ "$current" != "$HEAD_SHA" ]; then
+            echo "$BRANCH has moved on since; skipping."
+            exit 0
+          fi
+          echo "ok=true" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.download.outputs.ok == 'true'
+        with:
+          ref: ${{ env.BRANCH }}
+          fetch-depth: 1
+          token: ${{ secrets.COMBINE_DEPENDABOT_TOKEN }}
+
+      - name: Commit and push
+        if: steps.download.outputs.ok == 'true'
+        run: |
+          if [ "$(git rev-parse HEAD)" != "$HEAD_SHA" ]; then
+            echo "$BRANCH has moved on since; skipping."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          cp "$RUNNER_TEMP/in/verification-metadata.xml" "$RUNNER_TEMP/in/verification-keyring.keys" gradle/
+          git add gradle/verification-metadata.xml gradle/verification-keyring.keys
+          if git diff --cached --quiet; then
+            echo "No new entries needed." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          # dependabot-metadata.yml skips a head with this subject.
+          git commit -m "Add dependency verification entries for the Dependabot updates" \
+            -m "Written by $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$RUN_ID. Review it: a new trusted key or checksum is a new thing being trusted."
+          git push origin "HEAD:refs/heads/$BRANCH"
+          git diff --stat HEAD~1 >> "$GITHUB_STEP_SUMMARY"

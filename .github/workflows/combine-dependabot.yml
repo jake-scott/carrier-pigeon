@@ -1,29 +1,27 @@
 name: Combine Dependabot
 
 # Puts every open Dependabot pull request against dev into one branch,
-# deps/dependabot-combined, with the dependency verification metadata
-# regenerated for it, and opens (or updates) one pull request for it. So a
-# week of bumps costs one CI run and one metadata review, not one each.
+# deps/dependabot-combined, and opens (or updates) one pull request for it,
+# so a week of bumps costs one review instead of one each.
 #
 # Runs weekly, the day after Dependabot's Monday run, and from the Actions tab
 # (Run workflow). Each run rebuilds the branch from dev, so it always holds
 # exactly the pull requests open at the time. scripts/combine_dependabot.sh
 # does the merging; it says what happens when two pull requests conflict.
 #
-# This run never builds the combined code. It runs on the default branch, and
-# anything run here could write to the Actions cache main's builds restore
-# from (cache poisoning). Instead it pushes the combined code to a scratch
-# branch, ci/dependabot-combine-wip (no pull request, so no CI), and starts
-# dependency-verification.yml there. That run writes the metadata and its
-# last job commits it, pushes deps/dependabot-combined and opens or updates
-# the pull request, so CI runs once, on the finished branch. If no Gradle
-# file changed, this run pushes and opens the pull request itself.
+# The bumps need new dependency verification entries, which this run doesn't
+# write: it runs on the default branch, and building the bumped code here
+# could plant things in the Actions cache main's builds restore (cache
+# poisoning). dependabot-metadata.yml writes them on the pull request instead,
+# and dependabot-metadata-commit.yml commits them to this branch. So the
+# pull request's first CI run fails verification; the run on that commit is
+# the one that counts.
 #
 # Needs the repository secret COMBINE_DEPENDABOT_TOKEN: a fine-grained
 # personal access token for this repository only, with Contents, Pull
 # requests and Workflows read and write. GITHUB_TOKEN won't do: it can't push
 # a change to .github/workflows (the actions bumps), and a pull request it
-# opens or pushes to doesn't start build.yml.
+# opens or pushes to doesn't start CI.
 
 on:
   schedule:
@@ -40,7 +38,6 @@ concurrency:
 env:
   BASE: dev
   BRANCH: deps/dependabot-combined
-  WIP: ci/dependabot-combine-wip
 
 jobs:
   combine:
@@ -48,8 +45,6 @@ jobs:
     permissions:
       contents: read
       pull-requests: read
-      # To start dependency-verification.yml.
-      actions: write
     steps:
       - name: Check the token is set
         env:
@@ -78,31 +73,11 @@ jobs:
           # might change it.
           cp scripts/combine_dependabot.sh "$RUNNER_TEMP/combine_dependabot.sh"
           bash "$RUNNER_TEMP/combine_dependabot.sh"
-          {
-            echo "count=$(wc -l < "$OUT_DIR/included" | tr -d ' ')"
-            echo "gradle=$(cat "$OUT_DIR/gradle")"
-          } >> "$GITHUB_OUTPUT"
+          echo "count=$(wc -l < "$OUT_DIR/included" | tr -d ' ')" >> "$GITHUB_OUTPUT"
           cat "$OUT_DIR/body.md" >> "$GITHUB_STEP_SUMMARY"
 
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: steps.combine.outputs.count != '0'
-        with:
-          name: combine-body
-          path: ${{ runner.temp }}/combine/body.md
-          if-no-files-found: error
-
-      - name: Hand over to dependency verification
-        if: steps.combine.outputs.count != '0' && steps.combine.outputs.gradle == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          git push --force origin "HEAD:refs/heads/$WIP"
-          gh workflow run dependency-verification.yml --ref "$WIP" \
-            -f fresh=true -f commit_to="$BRANCH" -f combine_run="$GITHUB_RUN_ID"
-          echo "Started Dependency verification on $WIP; it opens or updates the pull request." >> "$GITHUB_STEP_SUMMARY"
-
       - name: Push and open or update the pull request
-        if: steps.combine.outputs.count != '0' && steps.combine.outputs.gradle != 'true'
+        if: steps.combine.outputs.count != '0'
         env:
           GH_TOKEN: ${{ secrets.COMBINE_DEPENDABOT_TOKEN }}
           BODY: ${{ runner.temp }}/combine/body.md
