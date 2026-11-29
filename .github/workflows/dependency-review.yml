@@ -11,12 +11,18 @@ name: Dependency review
 # actions/dependency-review-action and fails on a dependency with a known
 # vulnerability, at any severity.
 #
+# Only what ships in the app is submitted: the six variants' runtime
+# classpaths. The build's own tooling (the Android Gradle plugin's classpath,
+# lint's, test runners) isn't, because it pulls in libraries with advisories
+# that matter to a server, not to a build (Bouncy Castle, Guava, jose4j...),
+# and only updating AGP really fixes those; Dependabot does that.
+#
 # Dependabot's own pull requests get a read-only token, which can't submit a
 # graph, so for them the job is skipped and the review covers only what GitHub
 # sees itself. Their Gradle bumps are reviewed in full on the combined pull
 # request (combine-dependabot.yml), which isn't Dependabot's.
 #
-# Resolving runs the build's Gradle code, with dependency verification on.
+# Resolving runs the build's Gradle code.
 # It does so on pushes to dev and main, which hold only reviewed code, and on
 # pull requests, whose Actions cache is their own; never from a scheduled or
 # manually started run on the default branch.
@@ -51,6 +57,8 @@ jobs:
           distribution: temurin
           java-version: "21"
       - uses: gradle/actions/dependency-submission@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          dependency-graph-include-configurations: ^(dev|internal|prod)(Debug|Release)RuntimeClasspath$
 
   review:
     needs: submission
