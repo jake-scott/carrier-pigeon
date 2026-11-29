@@ -94,7 +94,7 @@ fi
     echo
   fi
   if [ "$(cat "$OUT_DIR/gradle")" = true ]; then
-    echo "\`gradle/verification-metadata.xml\` and \`gradle/verification-keyring.keys\` are regenerated in the last commit (Dependency verification workflow). Review that diff: a new trusted key or checksum is a new thing being trusted."
+    echo "The new dependency verification entries arrive in a commit of their own shortly after this pull request opens (Dependabot metadata workflows); CI fails verification until then. Review that commit's diff: a new trusted key or checksum is a new thing being trusted."
     echo
   fi
   echo "Once this is merged, Dependabot closes the pull requests above on its next run (the merged ones are marked merged straight away if this is merged with a merge commit)."
