@@ -197,4 +197,13 @@ dependencies {
     implementation(libs.kotlinx.coroutines.android)
 
     testImplementation(libs.junit)
+
+    // Lint runs with its own classpath, which brings the same vulnerable
+    // Bouncy Castle and Guava as the build's (see the root build.gradle.kts).
+    constraints {
+        "androidLintTool"(libs.bouncycastle.bcprov)
+        "androidLintTool"(libs.bouncycastle.bcpkix)
+        "androidLintTool"(libs.bouncycastle.bcutil)
+        "androidLintTool"(libs.guava)
+    }
 }

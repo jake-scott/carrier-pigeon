@@ -60,7 +60,7 @@ Requires JDK 17 or later (CI uses 21) and the Android SDK (compileSdk 37.1).
 - `./gradlew testProdDebugUnitTest lintProdDebug` runs the unit tests and lint, as CI does.
 - `scripts/check_hardcoded_strings.sh` fails if UI code has an English string that isn't in `res/values`. Translations are in `res/values-fr` and `res/values-es`.
 
-Gradle verifies every downloaded plugin, dependency and metadata file: by its publisher's PGP signature where it has one (keys in `gradle/verification-keyring.keys`), otherwise by the SHA-256 value in `gradle/verification-metadata.xml`. After a dependency update, run the **Dependency verification** workflow on your branch (Actions tab, Run workflow). It regenerates both files from a clean Gradle home on Linux and macOS; download its artifact, copy the two files into `gradle/`, review the diff and commit it with the update.
+Gradle verifies every downloaded plugin, dependency and metadata file: by its publisher's PGP signature where it has one (keys in `gradle/verification-keyring.keys`), otherwise by the SHA-256 value in `gradle/verification-metadata.xml`. A build fails on anything those files don't cover, locally and in CI. After adding or changing a dependency, run `scripts/update_dependency_verification.sh`, review the diff of the two files and commit them with the change. For an Android Gradle plugin update, run it on a Mac as well as on Linux (aapt2 is per platform). Dependabot's updates get their entries automatically, as a commit on the combined pull request.
 
 Release builds are signed in CI with keys in Cloud KMS and are reproducible for F-Droid. See [docs/signing.md](docs/signing.md).
 
