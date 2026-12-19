@@ -2,6 +2,7 @@
 package dev.jakethesnake.carrierpigeon.data
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -17,6 +18,7 @@ import android.net.wifi.WifiInfo
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.provider.Settings
+import android.util.Log
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -45,6 +47,11 @@ data class WifiStatus(
     val rssi: Int? = null,
     /** Signal as status-bar bars; null when unknown. */
     val signal: Signal? = null,
+    /**
+     * A carrier merged network ("W+"): the carrier is carrying the SIM's mobile data over this
+     * Wi-Fi, so apps see the internet as coming from the SIM, not from Wi-Fi.
+     */
+    val carrierMerged: Boolean = false,
 ) {
     /** Wi-Fi is off only because airplane mode switched it off. */
     val offForAirplane: Boolean get() = airplaneMode && !enabled
@@ -119,11 +126,16 @@ class WifiReader(context: Context) {
         val cm = app.getSystemService(ConnectivityManager::class.java)
         var wifiNetwork: Network? = null
         var lastInfo: WifiInfo? = null
+        // Carrier merged Wi-Fi (W+), which the request above can't see: shown when there is no ordinary Wi-Fi.
+        var carrierNetwork: Network? = null
+        var carrierInfo: WifiInfo? = null
         // RSSI from the latest RSSI_CHANGED broadcast. Android only sends new capabilities when the
         // signal crosses a bar, so this keeps the dBm current in between.
         var latestRssi: Int? = null
         fun push() {
-            trySend(snapshot(if (wifiNetwork != null) lastInfo ?: legacyInfo() else null, latestRssi))
+            val onCarrierWifi = wifiNetwork == null && carrierNetwork != null
+            val info = if (onCarrierWifi) carrierInfo else if (wifiNetwork != null) lastInfo ?: legacyInfo() else null
+            trySend(snapshot(info, latestRssi, onCarrierWifi))
         }
 
         val handleCaps: (Network, NetworkCapabilities) -> Unit = { network, caps ->
@@ -154,6 +166,42 @@ class WifiReader(context: Context) {
         val request = NetworkRequest.Builder().addTransportType(NetworkCapabilities.TRANSPORT_WIFI).build()
         cm.registerNetworkCallback(request, callback)
 
+        // Carrier merged Wi-Fi is managed by the carrier's virtual network (VCN) and isn't offered for
+        // general use, so the default request skips it. Listen to every Wi-Fi network and keep only those.
+        val carrierCallback = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            object : ConnectivityManager.NetworkCallback(ConnectivityManager.NetworkCallback.FLAG_INCLUDE_LOCATION_INFO) {
+                override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+                    when {
+                        isCarrierManaged(caps) -> { carrierNetwork = network; carrierInfo = caps.transportInfo as? WifiInfo }
+                        network == carrierNetwork -> { carrierNetwork = null; carrierInfo = null }
+                        else -> return
+                    }
+                    push()
+                }
+
+                override fun onLost(network: Network) {
+                    if (network != carrierNetwork) return
+                    carrierNetwork = null
+                    carrierInfo = null
+                    push()
+                }
+            }
+        } else {
+            null
+        }
+        if (carrierCallback != null) {
+            try {
+                val everyWifi = NetworkRequest.Builder()
+                    .clearCapabilities()
+                    .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                    .build()
+                cm.registerNetworkCallback(everyWifi, carrierCallback)
+            } catch (e: RuntimeException) {
+                // Not allowed on this phone: carrier Wi-Fi just isn't shown on the Wi-Fi tile.
+                Log.w(TAG, "carrier Wi-Fi callback failed", e)
+            }
+        }
+
         // Wi-Fi switched on or off, or airplane mode toggled, with no network change to tell us.
         // Also the signal strength, which changes far more often than the capabilities.
         val receiver = object : BroadcastReceiver() {
@@ -174,6 +222,13 @@ class WifiReader(context: Context) {
         trySend(current())
         awaitClose {
             cm.unregisterNetworkCallback(callback)
+            if (carrierCallback != null) {
+                try {
+                    cm.unregisterNetworkCallback(carrierCallback)
+                } catch (e: IllegalArgumentException) {
+                    // It never registered.
+                }
+            }
             app.unregisterReceiver(receiver)
         }
     }.distinctUntilChanged()
@@ -181,10 +236,16 @@ class WifiReader(context: Context) {
     @Suppress("DEPRECATION")
     private fun legacyInfo(): WifiInfo? = wifiManager?.connectionInfo?.takeIf { it.networkId != -1 }
 
-    /** [rssiOverride], when set, is a newer signal reading than the one in [info]. */
-    private fun snapshot(info: WifiInfo?, rssiOverride: Int? = null): WifiStatus {
+    /**
+     * [rssiOverride], when set, is a newer signal reading than the one in [info]. [carrierMerged]:
+     * [info] is the carrier's Wi-Fi (W+), which can be connected while [info] is still unknown.
+     */
+    private fun snapshot(info: WifiInfo?, rssiOverride: Int? = null, carrierMerged: Boolean = false): WifiStatus {
         val enabled = wifiManager?.isWifiEnabled ?: false
         val airplane = airplaneMode()
+        if (carrierMerged && info == null) {
+            return WifiStatus(enabled = enabled, airplaneMode = airplane, connected = true, carrierMerged = true)
+        }
         if (info == null || !enabled) return WifiStatus(enabled = enabled, airplaneMode = airplane, connected = false)
         val rssi = (rssiOverride ?: info.rssi).takeIf { it > -127 && it < 0 }
         return WifiStatus(
@@ -204,6 +265,7 @@ class WifiReader(context: Context) {
             maxMbps = maxOf(info.maxSupportedRxLinkSpeedMbps, info.maxSupportedTxLinkSpeedMbps).takeIf { it > 0 },
             rssi = rssi,
             signal = rssi?.let { signalOf(it) },
+            carrierMerged = carrierMerged,
         )
     }
 
@@ -214,6 +276,26 @@ class WifiReader(context: Context) {
     }
 
     companion object {
+        private const val TAG = "WifiReader"
+
+        /**
+         * Carrier merged Wi-Fi ("W+"): a Wi-Fi network managed by the carrier's virtual network (VCN),
+         * which carries the SIM's data over it. WifiInfo.isCarrierMerged() would say so directly, but
+         * it is a system API; every ordinary Wi-Fi network has NOT_VCN_MANAGED, and only these lack it.
+         * Android 11 has no VCN.
+         */
+        @SuppressLint("WrongConstant") // NET_CAPABILITY_NOT_VCN_MANAGED is a real capability, see below.
+        fun isCarrierManaged(caps: NetworkCapabilities): Boolean =
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                !caps.hasCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
+
+        /**
+         * NetworkCapabilities.NET_CAPABILITY_NOT_VCN_MANAGED (Android 12). The constant is a system
+         * API, so apps can't name it, but hasCapability() is public and system API values never change.
+         */
+        private const val NET_CAPABILITY_NOT_VCN_MANAGED = 28
+
         /** Android wraps a readable SSID in quotes and uses "<unknown ssid>" when it hides it. */
         fun ssidOf(info: WifiInfo): String? {
             val raw = info.ssid ?: return null

@@ -34,4 +34,6 @@
     <string name="glossary_open_body">Ni mot de passe ni chiffrement Wi-Fi. Les personnes à proximité peuvent voir votre trafic, sauf si l’application ou le site le chiffre (c’est le cas de la plupart, via HTTPS).</string>
     <string name="glossary_enhanced_open_title">Enhanced Open</string>
     <string name="glossary_enhanced_open_body">Pas de mot de passe, mais le trafic de chaque appareil est tout de même chiffré (OWE) : les personnes à proximité ne peuvent pas le lire.</string>
+    <string name="glossary_carrier_wifi_title">Wi-Fi opérateur (W+)</string>
+    <string name="glossary_carrier_wifi_body">Votre opérateur fait passer les données mobiles de cette SIM par un réseau Wi-Fi qu’il gère, affiché « W+ » dans la barre d’état. Android le traite comme des données mobiles de la SIM, et non comme une connexion Wi-Fi ordinaire : c’est donc la carte SIM qui l’affiche.</string>
 </resources>

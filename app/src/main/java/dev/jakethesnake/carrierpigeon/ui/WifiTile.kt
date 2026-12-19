@@ -148,6 +148,9 @@ fun WifiTile(
                     null -> Unit
                 }
             }
+            if (wifi.carrierMerged) {
+                TermText(richStringResource(R.string.wifi_carrier_merged), onTerm, MaterialTheme.typography.bodySmall)
+            }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),

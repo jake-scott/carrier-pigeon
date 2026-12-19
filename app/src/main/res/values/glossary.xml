@@ -52,6 +52,10 @@
     <string name="glossary_vpn_title" translatable="false">VPN</string>
     <string name="glossary_vpn_body">A virtual private network. Your traffic is tunnelled through a VPN app, on top of Wi-Fi or mobile data.</string>
 
+    <!-- Title: as the SIM tile says it, e.g. "Internet via: Carrier Wi-Fi (W+)". -->
+    <string name="glossary_carrier_wifi_title">Carrier Wi-Fi (W+)</string>
+    <string name="glossary_carrier_wifi_body">Your carrier is carrying this SIM\'s mobile data over a Wi-Fi network it manages, which the status bar shows as W+. Android treats it as mobile data from the SIM, not as an ordinary Wi-Fi connection, so the SIM tile shows it and the Wi-Fi tile doesn\'t claim the internet.</string>
+
     <!-- Title: the word used in "Internet via Cellular". -->
     <string name="glossary_cellular_title">Cellular</string>
     <string name="glossary_cellular_body">Mobile data from a SIM. The phone uses it when it isn\'t connected to Wi-Fi (or Wi-Fi has no internet). The tiles below show which SIM is carrying it.</string>
