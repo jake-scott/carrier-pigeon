@@ -9,9 +9,6 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.TelephonyNetworkSpecifier
-import android.net.wifi.WifiInfo
-import android.net.wifi.WifiManager
-import android.os.Build
 import android.provider.Settings
 import android.telephony.ServiceState
 import android.telephony.SubscriptionInfo
@@ -116,22 +113,16 @@ class DataSimResolver(private val context: Context) {
      * Carrier merged Wi-Fi ("W+" in the status bar), Android 12+. The carrier runs the SIM's data
      * over a Wi-Fi network it manages, and apps see the result as a cellular network: the Wi-Fi
      * network underneath is hidden from ordinary network requests. Listing every network still
-     * finds it, and its WifiInfo says it is carrier merged; the connection info is a fallback.
+     * finds it, marked as managed by the carrier's virtual network (see WifiReader.isCarrierManaged).
      */
-    @Suppress("DEPRECATION") // allNetworks and connectionInfo: the only ways to ask without a callback.
-    private fun onCarrierWifi(cm: ConnectivityManager): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
-        return try {
-            val listed = cm.allNetworks.any { network ->
-                val caps = cm.getNetworkCapabilities(network)
-                caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-                    (caps.transportInfo as? WifiInfo)?.isCarrierMerged == true
-            }
-            listed || context.getSystemService(WifiManager::class.java)?.connectionInfo?.isCarrierMerged == true
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "carrier Wi-Fi check failed", e)
-            false
+    @Suppress("DEPRECATION") // allNetworks: the only way to list networks without a callback.
+    private fun onCarrierWifi(cm: ConnectivityManager): Boolean = try {
+        cm.allNetworks.any { network ->
+            cm.getNetworkCapabilities(network)?.let { WifiReader.isCarrierManaged(it) } == true
         }
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "carrier Wi-Fi check failed", e)
+        false
     }
 
     private fun NetworkCapabilities.hasPhysicalTransport() =
