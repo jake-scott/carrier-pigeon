@@ -286,7 +286,13 @@ class WifiReader(context: Context) {
         fun isCarrierManaged(caps: NetworkCapabilities): Boolean =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
-                !caps.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VCN_MANAGED)
+                !caps.hasCapability(NET_CAPABILITY_NOT_VCN_MANAGED)
+
+        /**
+         * NetworkCapabilities.NET_CAPABILITY_NOT_VCN_MANAGED (Android 12). The constant is a system
+         * API, so apps can't name it, but hasCapability() is public and system API values never change.
+         */
+        private const val NET_CAPABILITY_NOT_VCN_MANAGED = 28
 
         /** Android wraps a readable SSID in quotes and uses "<unknown ssid>" when it hides it. */
         fun ssidOf(info: WifiInfo): String? {
