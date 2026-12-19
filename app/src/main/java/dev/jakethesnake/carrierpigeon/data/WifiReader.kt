@@ -2,6 +2,7 @@
 package dev.jakethesnake.carrierpigeon.data
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -283,6 +284,7 @@ class WifiReader(context: Context) {
          * it is a system API; every ordinary Wi-Fi network has NOT_VCN_MANAGED, and only these lack it.
          * Android 11 has no VCN.
          */
+        @SuppressLint("WrongConstant") // NET_CAPABILITY_NOT_VCN_MANAGED is a real capability, see below.
         fun isCarrierManaged(caps: NetworkCapabilities): Boolean =
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                 caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
