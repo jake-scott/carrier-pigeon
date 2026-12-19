@@ -218,7 +218,11 @@ private fun MainScreen(accessRequests: Int) {
     // Redraw the tiles when any SIM's 5G NSA / LTE+ override changes, not only the data SIM's.
     val displayInfoVersion by DisplayInfoTracker.version.collectAsState()
     val showDetail by settings.showNetworkDetail.collectAsState(initial = false)
-    val baseTiles = remember(sims, state, displayInfoVersion, res) { simTiles(sims, state, resolver, res) }
+    // The carrier Wi-Fi's name (W+), when the Wi-Fi reader can see it, follows "Carrier Wi-Fi (W+)".
+    val carrierWifiName = wifi?.takeIf { it.carrierMerged }?.ssid
+    val baseTiles = remember(sims, state, displayInfoVersion, res, carrierWifiName) {
+        simTiles(sims, state, resolver, res, carrierWifiName)
+    }
     // Live signal bars for each tile's SIM. Listens only while the screen is showing, and again
     // whenever the set of SIMs changes.
     val signalReader = remember { CellSignalReader(app) }
@@ -349,6 +353,7 @@ private fun simTiles(
     state: DataSimState?,
     resolver: DataSimResolver,
     res: Resources,
+    carrierWifiName: String?,
 ): List<SimTileModel> {
     val airplane = state?.status == DataStatus.AIRPLANE_MODE
     // The data SIM is solid green while it carries the internet, dotted while it waits behind
@@ -372,7 +377,7 @@ private fun simTiles(
                 isData = true,
                 isDefaultData = !state.isTemporarySwitch,
                 problem = Labels.problem(res, state.status),
-                internetVia = Labels.accessLine(res, state),
+                internetVia = Labels.accessLine(res, state, carrierWifiName),
                 airplaneMode = airplane,
                 role = dataRole,
             ),
@@ -394,7 +399,7 @@ private fun simTiles(
             isData = isData,
             isDefaultData = info.subscriptionId == state?.defaultSubId,
             problem = if (isData) Labels.problem(res, state.status) else null,
-            internetVia = if (isData) Labels.accessLine(res, state) else null,
+            internetVia = if (isData) Labels.accessLine(res, state, carrierWifiName) else null,
             airplaneMode = airplane,
             role = if (isData) dataRole else TileRole.NONE,
         )

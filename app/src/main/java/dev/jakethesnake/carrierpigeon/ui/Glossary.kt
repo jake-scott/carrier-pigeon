@@ -25,6 +25,7 @@ enum class TermId(val key: String, @param:StringRes val title: Int, @param:Strin
     WIFI("wifi", R.string.glossary_wifi_title, R.string.glossary_wifi_body),
     VPN("vpn", R.string.glossary_vpn_title, R.string.glossary_vpn_body),
     CELLULAR("cellular", R.string.glossary_cellular_title, R.string.glossary_cellular_body),
+    CARRIER_WIFI("carrier_wifi", R.string.glossary_carrier_wifi_title, R.string.glossary_carrier_wifi_body),
     WIFI_7("wifi_7", R.string.glossary_wifi_7_title, R.string.glossary_wifi_7_body),
     WIFI_6E("wifi_6e", R.string.glossary_wifi_6e_title, R.string.glossary_wifi_6e_body),
     WIFI_6("wifi_6", R.string.glossary_wifi_6_title, R.string.glossary_wifi_6_body),

@@ -9,6 +9,9 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.TelephonyNetworkSpecifier
+import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
+import android.os.Build
 import android.provider.Settings
 import android.telephony.ServiceState
 import android.telephony.SubscriptionInfo
@@ -36,7 +39,7 @@ class DataSimResolver(private val context: Context) {
         val defaultSub = SubscriptionManager.getDefaultDataSubscriptionId()
         val info = subscriptionInfo(active)
         val network = networkKind(active)
-        val (access, vpn) = access()
+        val (access, vpn, carrierWifi) = access()
         return DataSimState(
             activeSubId = active,
             defaultSubId = defaultSub,
@@ -52,6 +55,7 @@ class DataSimResolver(private val context: Context) {
             vpn = vpn,
             phoneAccess = hasPhoneStatePermission(),
             updatedAtMillis = System.currentTimeMillis(),
+            carrierWifi = carrierWifi,
         )
     }
 
@@ -81,20 +85,22 @@ class DataSimResolver(private val context: Context) {
     private fun airplaneMode(): Boolean =
         Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
 
+    private data class AccessInfo(val access: Access, val vpn: Boolean, val carrierWifi: Boolean = false)
+
     /**
      * How the device is reaching the internet: the transport of the default network, looking through
      * a VPN to the network it runs over. Needs only ACCESS_NETWORK_STATE.
      */
-    private fun access(): Pair<Access, Boolean> {
+    private fun access(): AccessInfo {
         val cm = context.getSystemService(ConnectivityManager::class.java)
-        val network = cm.activeNetwork ?: return Access.NONE to false
-        val caps = cm.getNetworkCapabilities(network) ?: return Access.NONE to false
+        val network = cm.activeNetwork ?: return AccessInfo(Access.NONE, false)
+        val caps = cm.getNetworkCapabilities(network) ?: return AccessInfo(Access.NONE, false)
         val vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
         // A VPN's capabilities normally carry its underlying transports too; if not, find the
         // physical network it is likely running over.
         // A VPN with no physical network under it (e.g. airplane mode with Wi-Fi off) is not connectivity.
         val physical = (if (vpn && !caps.hasPhysicalTransport()) underlyingCapabilities(cm) else caps)
-            ?: return Access.NONE to false
+            ?: return AccessInfo(Access.NONE, false)
         val label = when {
             physical.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Access.WIFI
             physical.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Access.ETHERNET
@@ -103,7 +109,29 @@ class DataSimResolver(private val context: Context) {
             physical.hasTransport(NetworkCapabilities.TRANSPORT_USB) -> Access.USB
             else -> Access.OTHER
         }
-        return label to vpn
+        return AccessInfo(label, vpn, label == Access.CELLULAR && onCarrierWifi(cm))
+    }
+
+    /**
+     * Carrier merged Wi-Fi ("W+" in the status bar), Android 12+. The carrier runs the SIM's data
+     * over a Wi-Fi network it manages, and apps see the result as a cellular network: the Wi-Fi
+     * network underneath is hidden from ordinary network requests. Listing every network still
+     * finds it, and its WifiInfo says it is carrier merged; the connection info is a fallback.
+     */
+    @Suppress("DEPRECATION") // allNetworks and connectionInfo: the only ways to ask without a callback.
+    private fun onCarrierWifi(cm: ConnectivityManager): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
+        return try {
+            val listed = cm.allNetworks.any { network ->
+                val caps = cm.getNetworkCapabilities(network)
+                caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) &&
+                    (caps.transportInfo as? WifiInfo)?.isCarrierMerged == true
+            }
+            listed || context.getSystemService(WifiManager::class.java)?.connectionInfo?.isCarrierMerged == true
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "carrier Wi-Fi check failed", e)
+            false
+        }
     }
 
     private fun NetworkCapabilities.hasPhysicalTransport() =
