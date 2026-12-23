@@ -81,6 +81,8 @@ data class DataSimState(
      * reports it to apps as the SIM's network, not as Wi-Fi.
      */
     val carrierWifi: Boolean = false,
+    /** What the data SIM's carrier calls its faster 5G, e.g. "5G UC" on T-Mobile. */
+    val fiveGBrand: FiveGBrand = FiveGBrand.PLUS,
 ) {
     val hasActiveSub: Boolean get() = activeSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID
 
@@ -89,6 +91,9 @@ data class DataSimState(
         get() = hasActiveSub &&
             defaultSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID &&
             activeSubId != defaultSubId
+
+    /** The data SIM's network badge in the carrier's words, e.g. "5G UC NSA"; null if unknown. */
+    val networkBadge: String? get() = networkKind?.badge(fiveGBrand)
 
     /** True when data is going over the data SIM and its network is known, so [networkKind] describes the access in use. */
     val accessIsCellular: Boolean get() = access == Access.CELLULAR && networkKind != null

@@ -53,6 +53,7 @@ class DataSimResolver(private val context: Context) {
             phoneAccess = hasPhoneStatePermission(),
             updatedAtMillis = System.currentTimeMillis(),
             carrierWifi = carrierWifi,
+            fiveGBrand = fiveGBrand(active),
         )
     }
 
@@ -219,6 +220,20 @@ class DataSimResolver(private val context: Context) {
         val raw = display?.networkType?.takeIf { it != TelephonyManager.NETWORK_TYPE_UNKNOWN }
             ?: rawNetworkType(subId)
         return NetworkKind.of(raw, display?.overrideNetworkType)
+    }
+
+    /**
+     * What the SIM's carrier calls its faster 5G (see [FiveGBrand]). The carrier id needs no
+     * permission, so this works before phone access is granted.
+     */
+    fun fiveGBrand(subId: Int): FiveGBrand {
+        if (!hasTelephony || subId == SubscriptionManager.INVALID_SUBSCRIPTION_ID) return FiveGBrand.PLUS
+        val carrierId = try {
+            telephonyManager.createForSubscriptionId(subId).simCarrierId
+        } catch (e: RuntimeException) {
+            TelephonyManager.UNKNOWN_CARRIER_ID
+        }
+        return FiveGBrand.forCarrierId(carrierId)
     }
 
     private fun rawNetworkType(subId: Int): Int {

@@ -12,13 +12,13 @@ import android.telephony.TelephonyManager
  *   because they match what the status bar shows.
  */
 enum class NetworkKind(val badge: String) {
-    /** NR standalone on high band. */
+    /** NR standalone, on the carrier's faster 5G (NR Advanced: mid band or mmWave). */
     NR_SA_HIGH_BAND("5G+ SA"),
 
     /** NR standalone. */
     NR_SA("5G SA"),
 
-    /** LTE + NR on high band. */
+    /** LTE + NR, on the carrier's faster 5G (NR Advanced: mid band or mmWave). */
     NR_NSA_HIGH_BAND("5G+ NSA"),
 
     /** LTE + NR. */
@@ -33,6 +33,16 @@ enum class NetworkKind(val badge: String) {
     GEN_3G("3G"),
     GEN_2G("2G"),
     ;
+
+    /**
+     * [badge] with the carrier's own name for its faster 5G, e.g. "5G UC NSA" on T-Mobile where
+     * [badge] says "5G+ NSA". The same as [badge] for every other kind.
+     */
+    fun badge(brand: FiveGBrand): String = when (this) {
+        NR_SA_HIGH_BAND -> "${brand.label} SA"
+        NR_NSA_HIGH_BAND -> "${brand.label} NSA"
+        else -> badge
+    }
 
     companion object {
         /**
