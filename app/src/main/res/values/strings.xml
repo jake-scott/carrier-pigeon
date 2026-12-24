@@ -107,6 +107,10 @@
     <string name="access_ethernet" translatable="false">Ethernet</string>
     <string name="access_bluetooth" translatable="false">Bluetooth</string>
     <string name="access_usb" translatable="false">USB</string>
+    <!-- Mobile data the carrier is carrying over a Wi-Fi network it manages; the status bar shows "W+". -->
+    <string name="access_carrier_wifi"><annotation term="carrier_wifi">Carrier Wi-Fi</annotation> (W+)</string>
+    <!-- Carrier Wi-Fi and its network name, e.g. "Carrier Wi-Fi (W+) · CarrierHotspot". -->
+    <string name="access_carrier_wifi_named" translatable="false">%1$s · %2$s</string>
 
     <!-- Why the data SIM can't carry data. Used in "%1$s: no mobile data right now". -->
     <string name="status_airplane_mode">Airplane mode</string>
@@ -152,6 +156,8 @@
     <string name="wifi_name_needs_location">Android only shows the name to apps with location access.</string>
     <!-- "Location" is the quick settings tile of that name; use Android's wording in your language. -->
     <string name="wifi_name_location_off">Turn on Location in quick settings to see the network name.</string>
+    <!-- Under the network name when the carrier runs mobile data over this Wi-Fi ("W+" in the status bar). -->
+    <string name="wifi_carrier_merged"><annotation term="carrier_wifi">Carrier Wi-Fi</annotation> (W+): your carrier is carrying your mobile data over this network.</string>
     <!-- Wi-Fi security. %1$s is e.g. "WPA2". -->
     <string name="wifi_security">Security: %1$s</string>
     <!-- Wi-Fi link speeds in megabits per second. Mbps is a unit symbol. -->

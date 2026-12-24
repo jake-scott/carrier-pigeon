@@ -75,6 +75,14 @@ data class DataSimState(
     val updatedAtMillis: Long,
     /** False on a device that can't hold a SIM (e.g. a Wi-Fi-only tablet): there is no data SIM to show. */
     val hasTelephony: Boolean = true,
+    /**
+     * True when [access] is [Access.CELLULAR] but the carrier is carrying that mobile data over a
+     * Wi-Fi network it manages: carrier merged Wi-Fi, which the status bar shows as "W+". Android
+     * reports it to apps as the SIM's network, not as Wi-Fi.
+     */
+    val carrierWifi: Boolean = false,
+    /** What the data SIM's carrier calls its faster 5G, e.g. "5G UC" on T-Mobile. */
+    val fiveGBrand: FiveGBrand = FiveGBrand.PLUS,
 ) {
     val hasActiveSub: Boolean get() = activeSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID
 
@@ -84,8 +92,14 @@ data class DataSimState(
             defaultSubId != SubscriptionManager.INVALID_SUBSCRIPTION_ID &&
             activeSubId != defaultSubId
 
+    /** The data SIM's network badge in the carrier's words, e.g. "5G UC NSA"; null if unknown. */
+    val networkBadge: String? get() = networkKind?.badge(fiveGBrand)
+
     /** True when data is going over the data SIM and its network is known, so [networkKind] describes the access in use. */
     val accessIsCellular: Boolean get() = access == Access.CELLULAR && networkKind != null
+
+    /** True when mobile data is going over the carrier's Wi-Fi (W+), see [carrierWifi]. */
+    val accessIsCarrierWifi: Boolean get() = access == Access.CELLULAR && carrierWifi
 
     /** True when the data SIM can't carry data, so the carrier name would mislead. */
     val cellularUnavailable: Boolean get() = status != DataStatus.OK

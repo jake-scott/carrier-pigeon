@@ -138,7 +138,7 @@ private fun WidgetContent(state: DataSimState?, showDetail: Boolean) {
                             ),
                         )
                         val detail = Labels.networkDetail(res, state.networkKind)?.plain()
-                        if (showDetail && !compact && state.accessIsCellular && detail != null) {
+                        if (showDetail && !compact && state.accessIsCellular && !state.carrierWifi && detail != null) {
                             Text(
                                 text = "  $detail", // not-translated: spacing before a translated value
                                 maxLines = 1,

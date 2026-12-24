@@ -15,6 +15,8 @@ enum class TermId(val key: String, @param:StringRes val title: Int, @param:Strin
     LTE_A_PRO("lte_a_pro", R.string.glossary_lte_a_pro_title, R.string.glossary_lte_a_pro_body),
     FIVE_G("five_g", R.string.glossary_five_g_title, R.string.glossary_five_g_body),
     FIVE_G_PLUS("five_g_plus", R.string.glossary_five_g_plus_title, R.string.glossary_five_g_plus_body),
+    FIVE_G_UC("five_g_uc", R.string.glossary_five_g_uc_title, R.string.glossary_five_g_uc_body),
+    FIVE_G_UW("five_g_uw", R.string.glossary_five_g_uw_title, R.string.glossary_five_g_uw_body),
     NR("nr", R.string.glossary_nr_title, R.string.glossary_nr_body),
     NSA("nsa", R.string.glossary_nsa_title, R.string.glossary_nsa_body),
     SA("sa", R.string.glossary_sa_title, R.string.glossary_sa_body),
@@ -25,6 +27,7 @@ enum class TermId(val key: String, @param:StringRes val title: Int, @param:Strin
     WIFI("wifi", R.string.glossary_wifi_title, R.string.glossary_wifi_body),
     VPN("vpn", R.string.glossary_vpn_title, R.string.glossary_vpn_body),
     CELLULAR("cellular", R.string.glossary_cellular_title, R.string.glossary_cellular_body),
+    CARRIER_WIFI("carrier_wifi", R.string.glossary_carrier_wifi_title, R.string.glossary_carrier_wifi_body),
     WIFI_7("wifi_7", R.string.glossary_wifi_7_title, R.string.glossary_wifi_7_body),
     WIFI_6E("wifi_6e", R.string.glossary_wifi_6e_title, R.string.glossary_wifi_6e_body),
     WIFI_6("wifi_6", R.string.glossary_wifi_6_title, R.string.glossary_wifi_6_body),
@@ -53,13 +56,15 @@ enum class TermId(val key: String, @param:StringRes val title: Int, @param:Strin
  */
 object Glossary {
     /**
-     * Technical names matched in labels, longest first so "LTE-A Pro" wins over "LTE" and "5G+"
-     * over "5G". Matching ignores case.
+     * Technical names matched in labels, longest first so "LTE-A Pro" wins over "LTE", and "5G UC"
+     * and "5G+" over "5G". Matching ignores case.
      */
     private val PHRASES: List<Pair<String, TermId>> = listOf(
         "LTE-A Pro" to TermId.LTE_A_PRO,
         "LTE+" to TermId.LTE_PLUS,
         "LTE" to TermId.LTE,
+        "5G UC" to TermId.FIVE_G_UC,
+        "5G UW" to TermId.FIVE_G_UW,
         "5G+" to TermId.FIVE_G_PLUS,
         "5G" to TermId.FIVE_G,
         "NSA" to TermId.NSA,

@@ -32,10 +32,17 @@ object Labels {
         NetworkKind.LTE, NetworkKind.GEN_3G, NetworkKind.GEN_2G, null -> null
     }
 
-    /** How the phone reaches the internet: "Wi-Fi", "5G NSA", "Mobile data", "No data" … */
-    fun access(res: Resources, access: Access, kind: NetworkKind?): RichText = when (access) {
+    /**
+     * How the phone reaches the internet: "Wi-Fi", "5G NSA", "Mobile data", "No data" … On mobile
+     * data, [badge] is the network in the carrier's words (see [DataSimState.networkBadge]).
+     * [carrierWifi]: mobile data carried over the carrier's Wi-Fi, "Carrier Wi-Fi (W+)".
+     */
+    fun access(res: Resources, access: Access, badge: String?, carrierWifi: Boolean = false): RichText = when (access) {
         Access.WIFI -> res.richString(R.string.access_wifi).linkTechnical()
-        Access.CELLULAR -> kind?.let { Glossary.segments(it.badge) } ?: res.richString(R.string.access_mobile_data)
+        Access.CELLULAR -> when {
+            carrierWifi -> res.richString(R.string.access_carrier_wifi)
+            else -> badge?.let { Glossary.segments(it) } ?: res.richString(R.string.access_mobile_data)
+        }
         Access.ETHERNET -> res.richString(R.string.access_ethernet)
         Access.BLUETOOTH -> res.richString(R.string.access_bluetooth)
         Access.USB -> res.richString(R.string.access_usb)
@@ -43,9 +50,19 @@ object Labels {
         Access.NONE -> res.richString(R.string.access_none)
     }
 
-    /** [access], plus " + VPN" when the default route goes over a VPN, e.g. "Wi-Fi + VPN". */
-    fun accessLine(res: Resources, state: DataSimState): RichText =
-        withVpn(res, access(res, state.access, state.networkKind), state.vpn)
+    /**
+     * [access], plus " + VPN" when the default route goes over a VPN, e.g. "Wi-Fi + VPN".
+     * [carrierWifiName] is the carrier Wi-Fi network's name, shown after "Carrier Wi-Fi (W+)" when known.
+     */
+    fun accessLine(res: Resources, state: DataSimState, carrierWifiName: String? = null): RichText {
+        val access = access(res, state.access, state.networkBadge, state.carrierWifi)
+        val named = if (state.accessIsCarrierWifi && carrierWifiName != null) {
+            res.richString(R.string.access_carrier_wifi_named, RichArg.Rich(access), RichArg.Plain(carrierWifiName))
+        } else {
+            access
+        }
+        return withVpn(res, named, state.vpn)
+    }
 
     private fun withVpn(res: Resources, text: RichText, vpn: Boolean): RichText =
         if (vpn) res.richString(R.string.with_vpn, RichArg.Rich(text)) else text
@@ -101,7 +118,7 @@ object Labels {
                 subtitle = res.richString(
                     R.string.headline_cellular_subtitle,
                     RichArg.Plain(simLabel(res, state.simLabel)),
-                    RichArg.Rich(access(res, Access.CELLULAR, state.networkKind)),
+                    RichArg.Rich(access(res, Access.CELLULAR, state.networkBadge, state.carrierWifi)),
                 ),
             )
         }

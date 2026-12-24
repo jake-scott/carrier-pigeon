@@ -55,6 +55,7 @@
     <string name="access_mobile_data">Données mobiles</string>
     <string name="access_connected">Connecté</string>
     <string name="access_none">Pas de données</string>
+    <string name="access_carrier_wifi"><annotation term="carrier_wifi">Wi-Fi opérateur</annotation> (W+)</string>
 
     <string name="status_airplane_mode">Mode Avion</string>
     <string name="status_data_off">Données mobiles désactivées</string>
@@ -81,6 +82,7 @@
     <string name="wifi_name_hidden">Nom du réseau masqué</string>
     <string name="wifi_name_needs_location">Android n’affiche le nom qu’aux applications ayant accès à la position.</string>
     <string name="wifi_name_location_off">Activez Localisation dans les réglages rapides pour voir le nom du réseau.</string>
+    <string name="wifi_carrier_merged"><annotation term="carrier_wifi">Wi-Fi opérateur</annotation> (W+) : votre opérateur fait passer vos données mobiles par ce réseau.</string>
     <string name="wifi_security">Sécurité : %1$s</string>
     <string name="wifi_link_speed_both">Débit de la liaison : %1$d Mbps en réception, %2$d Mbps en émission</string>
     <string name="wifi_link_speed_down">Débit de la liaison : %1$d Mbps en réception</string>

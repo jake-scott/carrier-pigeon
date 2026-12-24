@@ -36,7 +36,7 @@ class DataSimResolver(private val context: Context) {
         val defaultSub = SubscriptionManager.getDefaultDataSubscriptionId()
         val info = subscriptionInfo(active)
         val network = networkKind(active)
-        val (access, vpn) = access()
+        val (access, vpn, carrierWifi) = access()
         return DataSimState(
             activeSubId = active,
             defaultSubId = defaultSub,
@@ -52,6 +52,8 @@ class DataSimResolver(private val context: Context) {
             vpn = vpn,
             phoneAccess = hasPhoneStatePermission(),
             updatedAtMillis = System.currentTimeMillis(),
+            carrierWifi = carrierWifi,
+            fiveGBrand = fiveGBrand(active),
         )
     }
 
@@ -81,20 +83,22 @@ class DataSimResolver(private val context: Context) {
     private fun airplaneMode(): Boolean =
         Settings.Global.getInt(context.contentResolver, Settings.Global.AIRPLANE_MODE_ON, 0) == 1
 
+    private data class AccessInfo(val access: Access, val vpn: Boolean, val carrierWifi: Boolean = false)
+
     /**
      * How the device is reaching the internet: the transport of the default network, looking through
      * a VPN to the network it runs over. Needs only ACCESS_NETWORK_STATE.
      */
-    private fun access(): Pair<Access, Boolean> {
+    private fun access(): AccessInfo {
         val cm = context.getSystemService(ConnectivityManager::class.java)
-        val network = cm.activeNetwork ?: return Access.NONE to false
-        val caps = cm.getNetworkCapabilities(network) ?: return Access.NONE to false
+        val network = cm.activeNetwork ?: return AccessInfo(Access.NONE, false)
+        val caps = cm.getNetworkCapabilities(network) ?: return AccessInfo(Access.NONE, false)
         val vpn = caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)
         // A VPN's capabilities normally carry its underlying transports too; if not, find the
         // physical network it is likely running over.
         // A VPN with no physical network under it (e.g. airplane mode with Wi-Fi off) is not connectivity.
         val physical = (if (vpn && !caps.hasPhysicalTransport()) underlyingCapabilities(cm) else caps)
-            ?: return Access.NONE to false
+            ?: return AccessInfo(Access.NONE, false)
         val label = when {
             physical.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Access.WIFI
             physical.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Access.ETHERNET
@@ -103,7 +107,23 @@ class DataSimResolver(private val context: Context) {
             physical.hasTransport(NetworkCapabilities.TRANSPORT_USB) -> Access.USB
             else -> Access.OTHER
         }
-        return label to vpn
+        return AccessInfo(label, vpn, label == Access.CELLULAR && onCarrierWifi(cm))
+    }
+
+    /**
+     * Carrier merged Wi-Fi ("W+" in the status bar), Android 12+. The carrier runs the SIM's data
+     * over a Wi-Fi network it manages, and apps see the result as a cellular network: the Wi-Fi
+     * network underneath is hidden from ordinary network requests. Listing every network still
+     * finds it, marked as managed by the carrier's virtual network (see WifiReader.isCarrierManaged).
+     */
+    @Suppress("DEPRECATION") // allNetworks: the only way to list networks without a callback.
+    private fun onCarrierWifi(cm: ConnectivityManager): Boolean = try {
+        cm.allNetworks.any { network ->
+            cm.getNetworkCapabilities(network)?.let { WifiReader.isCarrierManaged(it) } == true
+        }
+    } catch (e: RuntimeException) {
+        Log.w(TAG, "carrier Wi-Fi check failed", e)
+        false
     }
 
     private fun NetworkCapabilities.hasPhysicalTransport() =
@@ -200,6 +220,20 @@ class DataSimResolver(private val context: Context) {
         val raw = display?.networkType?.takeIf { it != TelephonyManager.NETWORK_TYPE_UNKNOWN }
             ?: rawNetworkType(subId)
         return NetworkKind.of(raw, display?.overrideNetworkType)
+    }
+
+    /**
+     * What the SIM's carrier calls its faster 5G (see [FiveGBrand]). The carrier id needs no
+     * permission, so this works before phone access is granted.
+     */
+    fun fiveGBrand(subId: Int): FiveGBrand {
+        if (!hasTelephony || subId == SubscriptionManager.INVALID_SUBSCRIPTION_ID) return FiveGBrand.PLUS
+        val carrierId = try {
+            telephonyManager.createForSubscriptionId(subId).simCarrierId
+        } catch (e: RuntimeException) {
+            TelephonyManager.UNKNOWN_CARRIER_ID
+        }
+        return FiveGBrand.forCarrierId(carrierId)
     }
 
     private fun rawNetworkType(subId: Int): Int {

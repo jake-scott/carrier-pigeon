@@ -5,12 +5,12 @@
   Keep each <annotation term="…"> around the matching words.
 -->
 <resources>
-    <!-- 5G standalone on high-band spectrum (e.g. mmWave). -->
-    <string name="net_detail_nr_sa_high_band"><annotation term="nr">NR</annotation> <annotation term="sa">standalone</annotation>, <annotation term="high_band">high band</annotation></string>
+    <!-- 5G standalone on the carrier's faster 5G: mid-band or high-band (mmWave) spectrum. -->
+    <string name="net_detail_nr_sa_high_band"><annotation term="nr">NR</annotation> <annotation term="sa">standalone</annotation>, <annotation term="high_band">mid or high band</annotation></string>
     <!-- 5G standalone. -->
     <string name="net_detail_nr_sa"><annotation term="nr">NR</annotation> <annotation term="sa">standalone</annotation></string>
-    <!-- 5G non-standalone (LTE plus 5G NR) on high-band spectrum. -->
-    <string name="net_detail_nr_nsa_high_band"><annotation term="lte">LTE</annotation> + <annotation term="nr">NR</annotation>, <annotation term="high_band">high band</annotation></string>
+    <!-- 5G non-standalone (LTE plus 5G NR) on mid-band or high-band (mmWave) spectrum. -->
+    <string name="net_detail_nr_nsa_high_band"><annotation term="lte">LTE</annotation> + <annotation term="nr">NR</annotation>, <annotation term="high_band">mid or high band</annotation></string>
     <string name="net_detail_nr_nsa" translatable="false"><annotation term="lte">LTE</annotation> + <annotation term="nr">NR</annotation></string>
     <!-- LTE using several channels at once. -->
     <string name="net_detail_lte_ca"><annotation term="lte">LTE</annotation> <annotation term="carrier_aggregation">carrier aggregation</annotation></string>
