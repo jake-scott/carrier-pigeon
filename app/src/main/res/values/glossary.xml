@@ -22,7 +22,16 @@
     <string name="glossary_five_g_body">The fifth generation of mobile networks. Its radio is called NR. The label after it says how the phone is using it: NSA (alongside LTE) or SA (5G on its own).</string>
 
     <string name="glossary_five_g_plus_title" translatable="false">5G+</string>
-    <string name="glossary_five_g_plus_body">5G on spectrum the carrier treats as its fastest, usually high band (mmWave) or very wide channels. Speeds can be much higher, but range is shorter.</string>
+    <!-- "5G UC" and "5G UW" are US carrier brand names; keep them. -->
+    <string name="glossary_five_g_plus_body">The carrier\'s faster 5G, which Android calls NR Advanced. It usually means mid band (such as C-band or 2.5 GHz) or mmWave, rather than the low band that shows as plain 5G. Speeds can be much higher, but range is shorter. AT&amp;T shows it as 5G+, T-Mobile as 5G UC and Verizon as 5G UW.</string>
+
+    <string name="glossary_five_g_uc_title" translatable="false">5G UC (Ultra Capacity)</string>
+    <!-- T-Mobile, n41, n77, C-band and mmWave are names; keep them. -->
+    <string name="glossary_five_g_uc_body">T-Mobile\'s name for its faster 5G. The phone is on mid band 5G (2.5 GHz band n41, or C-band n77) or mmWave, not the 600 MHz low band that T-Mobile shows as plain 5G. Expect speeds well above LTE and plain 5G, with less range. Android reports it as NR Advanced; the UC label comes from T-Mobile\'s settings on the phone.</string>
+
+    <string name="glossary_five_g_uw_title" translatable="false">5G UW (Ultra Wideband)</string>
+    <!-- Verizon, C-band and mmWave are names; keep them. -->
+    <string name="glossary_five_g_uw_body">Verizon\'s name for its faster 5G. The phone is on C-band mid band 5G (about 3.7 GHz) or mmWave, not the low band \"5G Nationwide\" that Verizon shows as plain 5G. Expect speeds well above LTE and plain 5G, with less range. Android reports it as NR Advanced; the UW label comes from Verizon\'s settings on the phone.</string>
 
     <string name="glossary_nr_title" translatable="false">NR</string>
     <string name="glossary_nr_body">New Radio, the radio technology 5G uses. \"LTE + NR\" means the phone has an LTE connection with 5G NR added on top.</string>
@@ -33,9 +42,9 @@
     <string name="glossary_sa_title" translatable="false">SA</string>
     <string name="glossary_sa_body">Standalone 5G. The phone talks to a 5G core network over NR alone, with no LTE underneath. It can mean lower latency and newer 5G features.</string>
 
-    <string name="glossary_high_band_title">High band</string>
-    <!-- "5G UW" is a US carrier brand name; keep it. -->
-    <string name="glossary_high_band_body">High-frequency 5G spectrum, such as mmWave. Very fast but short range, and easily blocked by walls. Carriers often label it 5G+ or 5G UW.</string>
+    <string name="glossary_high_band_title">Mid or high band</string>
+    <!-- "5G UC" and "5G UW" are US carrier brand names; keep them. -->
+    <string name="glossary_high_band_body">The faster 5G frequencies. Mid band (about 2.5 to 4 GHz, such as C-band) is much faster than low band and still reaches a long way. High band (mmWave) is the fastest but short range, and easily blocked by walls. Android calls a connection on these NR Advanced, and carriers label it 5G+, 5G UC or 5G UW.</string>
 
     <string name="glossary_three_g_title" translatable="false">3G</string>
     <string name="glossary_three_g_body">The third generation of mobile networks (UMTS, HSPA). Usable data but slow by today\'s standards. Many carriers have switched it off.</string>

@@ -46,6 +46,7 @@ class StateStore(context: Context) {
             p[UPDATED] = s.updatedAtMillis
             p[HAS_TELEPHONY] = s.hasTelephony
             p[CARRIER_WIFI] = s.carrierWifi
+            p[FIVE_G_BRAND] = s.fiveGBrand.name
         }
     }
 
@@ -70,6 +71,7 @@ class StateStore(context: Context) {
             updatedAtMillis = updated,
             hasTelephony = this[HAS_TELEPHONY] ?: true,
             carrierWifi = this[CARRIER_WIFI] ?: false,
+            fiveGBrand = this[FIVE_G_BRAND]?.let { name -> FiveGBrand.entries.firstOrNull { it.name == name } } ?: FiveGBrand.PLUS,
         )
     }
 
@@ -93,5 +95,6 @@ class StateStore(context: Context) {
         val CARRIER_WIFI = booleanPreferencesKey("carrier_wifi")
         val UPDATED = longPreferencesKey("updated_at")
         val HAS_TELEPHONY = booleanPreferencesKey("has_telephony")
+        val FIVE_G_BRAND = stringPreferencesKey("five_g_brand")
     }
 }

@@ -27,6 +27,18 @@ class GlossaryTest {
     }
 
     @Test
+    fun carrierBrandsForFaster5G() {
+        assertEquals(
+            listOf(Segment("5G UC", TermId.FIVE_G_UC), Segment(" "), Segment("NSA", TermId.NSA)),
+            Glossary.segments("5G UC NSA"),
+        )
+        assertEquals(
+            listOf(Segment("5G UW", TermId.FIVE_G_UW), Segment(" "), Segment("SA", TermId.SA)),
+            Glossary.segments("5G UW SA"),
+        )
+    }
+
+    @Test
     fun matchesWholeWordsOnly() {
         assertFalse(Glossary.hasTerms("Samsung"))
         assertFalse(Glossary.hasTerms("NSAX"))

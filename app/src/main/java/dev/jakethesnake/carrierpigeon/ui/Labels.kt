@@ -33,14 +33,15 @@ object Labels {
     }
 
     /**
-     * How the phone reaches the internet: "Wi-Fi", "5G NSA", "Mobile data", "No data" …
+     * How the phone reaches the internet: "Wi-Fi", "5G NSA", "Mobile data", "No data" … On mobile
+     * data, [badge] is the network in the carrier's words (see [DataSimState.networkBadge]).
      * [carrierWifi]: mobile data carried over the carrier's Wi-Fi, "Carrier Wi-Fi (W+)".
      */
-    fun access(res: Resources, access: Access, kind: NetworkKind?, carrierWifi: Boolean = false): RichText = when (access) {
+    fun access(res: Resources, access: Access, badge: String?, carrierWifi: Boolean = false): RichText = when (access) {
         Access.WIFI -> res.richString(R.string.access_wifi).linkTechnical()
         Access.CELLULAR -> when {
             carrierWifi -> res.richString(R.string.access_carrier_wifi)
-            else -> kind?.let { Glossary.segments(it.badge) } ?: res.richString(R.string.access_mobile_data)
+            else -> badge?.let { Glossary.segments(it) } ?: res.richString(R.string.access_mobile_data)
         }
         Access.ETHERNET -> res.richString(R.string.access_ethernet)
         Access.BLUETOOTH -> res.richString(R.string.access_bluetooth)
@@ -54,7 +55,7 @@ object Labels {
      * [carrierWifiName] is the carrier Wi-Fi network's name, shown after "Carrier Wi-Fi (W+)" when known.
      */
     fun accessLine(res: Resources, state: DataSimState, carrierWifiName: String? = null): RichText {
-        val access = access(res, state.access, state.networkKind, state.carrierWifi)
+        val access = access(res, state.access, state.networkBadge, state.carrierWifi)
         val named = if (state.accessIsCarrierWifi && carrierWifiName != null) {
             res.richString(R.string.access_carrier_wifi_named, RichArg.Rich(access), RichArg.Plain(carrierWifiName))
         } else {
@@ -117,7 +118,7 @@ object Labels {
                 subtitle = res.richString(
                     R.string.headline_cellular_subtitle,
                     RichArg.Plain(simLabel(res, state.simLabel)),
-                    RichArg.Rich(access(res, Access.CELLULAR, state.networkKind, state.carrierWifi)),
+                    RichArg.Rich(access(res, Access.CELLULAR, state.networkBadge, state.carrierWifi)),
                 ),
             )
         }
