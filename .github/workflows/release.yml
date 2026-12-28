@@ -395,7 +395,7 @@ jobs:
           java-version: "21"
       # No Gradle cache outside dev: Play and prod builds start clean, as
       # F-Droid's do.
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-disabled: ${{ needs.setup.outputs.channel != 'dev' }}
 
@@ -505,7 +505,7 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
         with:
           cache-disabled: true
       - run: ./gradlew --no-daemon --no-build-cache assembleProdRelease
@@ -585,7 +585,7 @@ jobs:
       - name: Install OpenSSL's PKCS#11 engine
         if: steps.first.outputs.first
         run: sudo apt-get install --yes --no-install-recommends libengine-pkcs11-openssl
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         if: steps.configured.outputs.ok == 'true'
         with:
           workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
@@ -684,7 +684,7 @@ jobs:
         with:
           name: signed-dev
           path: signed
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         if: steps.configured.outputs.ok == 'true'
         id: auth
         with:
@@ -829,7 +829,7 @@ jobs:
       - name: Install OpenSSL's PKCS#11 engine
         if: steps.first.outputs.first
         run: sudo apt-get install --yes --no-install-recommends libengine-pkcs11-openssl
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         if: steps.configured.outputs.ok == 'true'
         with:
           workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
@@ -927,7 +927,7 @@ jobs:
         with:
           name: ${{ env.ARTIFACT }}
           path: signed
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         if: steps.configured.outputs.ok == 'true'
         id: auth
         with:
@@ -1074,7 +1074,7 @@ jobs:
       - name: Install OpenSSL's PKCS#11 engine
         if: steps.first.outputs.first
         run: sudo apt-get install --yes --no-install-recommends libengine-pkcs11-openssl
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         if: steps.configured.outputs.ok == 'true'
         with:
           workload_identity_provider: ${{ env.GCP_WIF_PROVIDER }}
@@ -1128,7 +1128,7 @@ jobs:
           overwrite: true # a re-run signs again
 
       # Signing is done; from here the job acts as the Play publisher.
-      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         if: steps.configured.outputs.ok == 'true' && !steps.first.outputs.first
         id: play
         with:
